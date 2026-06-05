@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # FastAPI Webhook Server
+  reviewer-api:
+    build: .
+    container_name: reviewer-api
+    ports:
+      - "8000:8000"
+    environment:
+      - GITHUB_APP_ID=${GITHUB_APP_ID}
+      - GITHUB_PRIVATE_KEY_PATH=/app/github_app_private_key.pem
+      - GITHUB_INSTALLATION_ID=${GITHUB_INSTALLATION_ID}
+      - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_LLM_PROVIDER=${DEFAULT_LLM_PROVIDER:-anthropic}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - MCP_HOST=reviewer-mcp
+      - MCP_PORT=8001
+    volumes:
+      - ./github_app_private_key.pem:/app/github_app_private_key.pem:ro
+    depends_on:
+      - reviewer-mcp
+    restart: unless-stopped
+
+  # MCP Server
+  reviewer-mcp:
+    build: .
+    container_name: reviewer-mcp
+    ports:
+      - "8001:8001"
+    environment:
+      - GITHUB_APP_ID=${GITHUB_APP_ID}
+      - GITHUB_PRIVATE_KEY_PATH=/app/github_app_private_key.pem
+      - GITHUB_INSTALLATION_ID=${GITHUB_INSTALLATION_ID}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./github_app_private_key.pem:/app/github_app_private_key.pem:ro
+    command: ["python", "-m", "app.mcp.server"]
+    restart: unless-stopped
